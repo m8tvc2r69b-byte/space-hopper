@@ -96,6 +96,9 @@ check('auto-pause on background', await G(() => window.__hopper.state === 'pause
 await G(() => { Object.defineProperty(document, 'hidden', { value: false, configurable: true }); });
 await page.click('#resumeBtn');
 
+// from here on, physics checks step the simulation by hand while the live loop is frozen
+await G(() => { window.__hopper.freeze = true; });
+
 // debug spawns
 for (const [key, type] of [['1', 'spring'], ['2', 'trampoline'], ['3', 'propeller'], ['4', 'jetpack']]) {
   await page.keyboard.press(key);
@@ -111,7 +114,8 @@ check('debug spawns wormhole', await G(() => window.__hopper.game.world.wormhole
 async function dropOnBoost(type) {
   return G((type) => {
     const g = window.__hopper.game, h = g.hopper;
-    h.flyTimer = 0; h.flyKind = null; h.grace = 0;
+    h.flyTimer = 0; h.flyKind = null; h.grace = 0; h.dead = false;
+    g.world.platforms.length = 0;
     const p = g.world.spawnBoostPlatform(type, 200, g.camY + 300);
     h.x = 200; h.vx = 0;
     h.y = p.y + p.boost.h + 18 + 4; h.prevY = h.y; h.vy = -100;
@@ -136,32 +140,42 @@ await G(() => { window.__hopper.game.hopper.flyTimer = 0.01; }); await wait(700)
 // platforms: breaking gives no bounce, disappearing vanishes
 const plat = await G(() => {
   const g = window.__hopper.game, h = g.hopper, w = g.world; g.god = true;
-  h.flyTimer = 0; h.grace = 0;
+  h.flyTimer = 0; h.flyKind = null; h.grace = 0; h.dead = false;
+  w.platforms.length = 0;
   const b = w.addPlatform('breaking', 200, g.camY + 300, false);
   h.x = 200; h.vx = 0; h.y = b.y + 18 + 3; h.prevY = h.y; h.vy = -100;
   for (let i = 0; i < 8; i++) g.update(1 / 120, 0);
-  return b.id;
+  return h.vy < 0 && b.state === 'broken';
 });
-check('breaking platform crumbles, no bounce', await G((id) => window.__hopper.game.hopper.vy < 0 && !window.__hopper.game.world.platforms.some((p) => p.id === id && p.state === 'ok'), plat));
+check('breaking platform crumbles, no bounce', plat);
 const dis = await G(() => {
   const g = window.__hopper.game, h = g.hopper, w = g.world;
+  w.platforms.length = 0;
   const d = w.addPlatform('disappearing', 200, g.camY + 300, false);
   h.x = 200; h.vx = 0; h.y = d.y + 18 + 3; h.prevY = h.y; h.vy = -100;
   for (let i = 0; i < 8; i++) g.update(1 / 120, 0);
+  const bounced = h.vy > 0;
   for (let i = 0; i < 60; i++) g.world.update(1 / 120, 0);
-  return d.id;
+  return bounced && d.state === 'gone';
 });
-check('disappearing platform bounces once then vanishes', await G((id) => window.__hopper.game.hopper.vy > 0 && !window.__hopper.game.world.platforms.some((p) => p.id === id && p.state === 'ok'), dis));
+check('disappearing platform bounces once then vanishes', dis);
 
 // moving platform turns at walls
-const mv = await G(() => { const w = window.__hopper.game.world; const p = w.addPlatform('standard', 100, window.__hopper.game.hopper.y + 100, false); w.setMoving(p, 32, 368, 400); p.x = 300; p.vx = 400; return p.id; });
-await wait(400);
-check('moving platform turns at wall', await G((id) => { const p = window.__hopper.game.world.platforms.find((q) => q.id === id); return p && p.vx < 0 && p.x + p.w <= 400; }, mv));
+const mv = await G(() => {
+  const w = window.__hopper.game.world;
+  const p = w.addPlatform('standard', 100, window.__hopper.game.camY + 500, false);
+  w.setMoving(p, 32, 368, 400); p.x = 300; p.vx = 400;
+  let maxRight = 0;
+  for (let i = 0; i < 48; i++) { w.update(1 / 120, 0); maxRight = Math.max(maxRight, p.x + p.w); }
+  return p.vx < 0 && maxRight <= 400;
+});
+check('moving platform turns at wall', mv);
 
 // monsters: stomp kills + bounce; side hit kills hopper; shot kills
 await G(() => { const g = window.__hopper.game; g.god = false; g.hopper.grace = 0; g.hopper.flyTimer = 0; });
 const stomp = await G(() => {
-  const g = window.__hopper.game, h = g.hopper;
+  const g = window.__hopper.game, h = g.hopper; g.world.monsters.length = 0; h.dead = false; g.over = false; g.god = false; h.grace = 0; h.flyTimer = 0; h.flyKind = null; 
+  g.world.platforms.length = 0;
   const m = g.world.spawnMonster('blob', 200, g.camY + 300);
   m.bob = 0;
   h.x = 200; h.vx = 0; h.y = m.y + 30; h.prevY = h.y + 2; h.vy = -200;
@@ -170,7 +184,7 @@ const stomp = await G(() => {
 });
 check('stomping a monster kills it and bounces', !stomp.alive && stomp.vy > 0 && !stomp.dead, JSON.stringify(stomp));
 const shotKill = await G(() => {
-  const g = window.__hopper.game, h = g.hopper;
+  const g = window.__hopper.game, h = g.hopper; g.world.monsters.length = 0; h.dead = false; g.over = false; g.god = false; h.grace = 0; h.flyTimer = 0; h.flyKind = null; 
   const m = g.world.spawnMonster('spiky', h.x, h.y + 150);
   g.fireCd = 0; g.shoot(m.x, m.y);
   for (let i = 0; i < 30; i++) g.update(1 / 120, 0);
@@ -178,7 +192,7 @@ const shotKill = await G(() => {
 });
 check('one projectile kills a monster', shotKill === false);
 const inv = await G(() => {
-  const g = window.__hopper.game, h = g.hopper;
+  const g = window.__hopper.game, h = g.hopper; g.world.monsters.length = 0; h.dead = false; g.over = false; g.god = false; h.grace = 0; h.flyTimer = 0; h.flyKind = null; 
   g.startFlight('jetpack', 1000, 1);
   const m = g.world.spawnMonster('blob', h.x, h.y + 5);
   g.update(1 / 120, 0);
@@ -189,16 +203,15 @@ const inv = await G(() => {
 check('invulnerable while flying', inv);
 
 // wormhole: theme flips with wipe + launch
-await page.keyboard.press('g');
 const wh = await G(() => {
-  const g = window.__hopper.game, h = g.hopper;
-  h.flyTimer = 0; h.flyKind = null; h.grace = 0; g.god = false;
+  const g = window.__hopper.game, h = g.hopper; g.world.monsters.length = 0; h.dead = false; g.over = false; g.god = false; h.grace = 0; h.flyTimer = 0; h.flyKind = null; 
   g.world.spawnWormhole(h.x, h.y + 2);
   g.update(1 / 120, 0);
   return { theme: g.theme, wipe: !!g.wipe, kind: h.flyKind, inv: g.invulnerable, css: getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() };
 });
 check('wormhole flips theme with wipe', wh.theme === 'dark' && wh.wipe && wh.css === '#12141C', JSON.stringify(wh));
 check('wormhole launches with invulnerability', wh.kind === 'wormhole' && wh.inv);
+await G(() => { window.__hopper.freeze = false; });
 await wait(250);
 await shot('06-wipe');
 await wait(800);
@@ -207,7 +220,7 @@ await shot('07-dark');
 // side hit = game over
 await G(() => { const g = window.__hopper.game; g.god = false; g.hopper.flyTimer = 0; g.hopper.grace = 0; });
 const side = await G(() => {
-  const g = window.__hopper.game, h = g.hopper;
+  const g = window.__hopper.game, h = g.hopper; g.world.monsters.length = 0; h.dead = false; g.over = false; g.god = false; h.grace = 0; h.flyTimer = 0; h.flyKind = null; 
   h.vy = 300;
   g.world.spawnMonster('blob', h.x + 25, h.y);
   g.update(1 / 120, 0);

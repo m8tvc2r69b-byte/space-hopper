@@ -111,7 +111,8 @@ function frame(now) {
   if (ft > CONFIG.physics.maxFrameTime) ft = CONFIG.physics.maxFrameTime;
   if (ft < 0) ft = 0;
 
-  if (state === 'playing' || state === 'menu') {
+  const frozen = DEBUG && window.__hopper && window.__hopper.freeze; // lets automated tests step manually
+  if ((state === 'playing' || state === 'menu') && !frozen) {
     acc += ft;
     const axis = state === 'playing' ? input.axis() : 0;
     while (acc >= STEP) {
@@ -205,4 +206,4 @@ if ('serviceWorker' in navigator) {
   });
 }
 
-if (DEBUG) window.__hopper = { get game() { return game; }, get state() { return state; }, input };
+if (DEBUG) window.__hopper = { get game() { return game; }, get state() { return state; }, input, freeze: false };
