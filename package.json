@@ -1,0 +1,10 @@
+{
+  "name": "space-hopper",
+  "private": true,
+  "type": "module",
+  "description": "Static PWA. No build step. package.json only exists so Node can run the checks in tools/.",
+  "scripts": {
+    "check": "node tools/check-reachability.mjs",
+    "stamp": "node tools/stamp-version.mjs"
+  }
+}

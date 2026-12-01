@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Space Hopper</title>
+  <meta name="description" content="A personal, ad-free vertical jumper.">
+  <meta name="theme-color" content="#F5F1E8">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Hopper">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="stage">
+    <canvas id="game"></canvas>
+
+    <div id="hud" hidden>
+      <div id="score">0</div>
+      <button id="pauseBtn" class="icon-btn" aria-label="Pause">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg>
+      </button>
+    </div>
+
+    <section id="menuScreen" class="screen menu">
+      <header class="title">
+        <h1>Space Hopper</h1>
+        <p>Tilt to steer · tap to shoot</p>
+      </header>
+      <div class="card">
+        <div class="seg" id="modePicker" role="radiogroup" aria-label="Difficulty">
+          <button data-mode="easy" role="radio">Easy</button>
+          <button data-mode="normal" role="radio">Normal</button>
+          <button data-mode="hard" role="radio">Hard</button>
+        </div>
+        <p class="best">Best <strong id="bestScore">0</strong></p>
+        <div class="setting">
+          <div class="row"><span>Tilt sensitivity</span><output class="sens-out">1.00×</output></div>
+          <input type="range" class="sens" min="0.5" max="2" step="0.05" value="1" aria-label="Tilt sensitivity">
+        </div>
+        <button class="btn recal">Recalibrate tilt</button>
+        <div id="tiltMsg" class="msg" hidden>
+          <p><strong>Motion access was declined</strong>, so tilt steering can't work.</p>
+          <p>To allow it on iPhone: close the app completely, open it again and tap <em>Tap to start</em>, then choose <em>Allow</em>.
+            If you aren't asked any more, go to Settings → Apps → Safari → Advanced → Website Data, delete this site's data
+            (or remove the home-screen icon and add it again), then try again.</p>
+          <div class="row2">
+            <button id="tiltRetry" class="btn">Try again</button>
+            <button id="tiltSkip" class="btn">Play without tilt</button>
+          </div>
+        </div>
+        <button id="startBtn" class="btn primary big">Tap to start</button>
+      </div>
+    </section>
+
+    <section id="pauseScreen" class="screen center" hidden>
+      <div class="card">
+        <h2>Paused</h2>
+        <button id="resumeBtn" class="btn primary big">Resume</button>
+        <div class="setting">
+          <div class="row"><span>Tilt sensitivity</span><output class="sens-out">1.00×</output></div>
+          <input type="range" class="sens" min="0.5" max="2" step="0.05" value="1" aria-label="Tilt sensitivity">
+        </div>
+        <button class="btn recal">Recalibrate tilt</button>
+        <button id="quitBtn" class="btn">Quit to menu</button>
+      </div>
+    </section>
+
+    <section id="overScreen" class="screen center" hidden>
+      <div class="card">
+        <h2>Game over</h2>
+        <div class="final" id="finalScore">0</div>
+        <div class="newbest" id="newBest" hidden>New best!</div>
+        <h3 id="topTitle">Top 10</h3>
+        <ol id="topList" class="scroll"></ol>
+        <div class="row2">
+          <button id="againBtn" class="btn primary">Play again</button>
+          <button id="menuBtn" class="btn">Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <div id="rotate"><p>Turn your phone upright to play</p></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

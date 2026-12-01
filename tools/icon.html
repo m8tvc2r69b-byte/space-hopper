@@ -1,0 +1,32 @@
+<!doctype html>
+<meta charset="utf-8">
+<canvas id="c"></canvas>
+<script type="module">
+  // Draws the app icon with the game's own hopper renderer.
+  import { drawHopper } from '../js/render.js';
+  import { PALETTES } from '../js/palette.js';
+  window.makeIcon = (size, maskable) => {
+    const c = document.getElementById('c');
+    c.width = c.height = size;
+    const ctx = c.getContext('2d');
+    const pal = PALETTES.light;
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, size, size);
+    // keep everything inside the maskable safe zone (centre 80%)
+    const s = size / 100;
+    const k = maskable ? 0.78 : 1;
+    ctx.save();
+    ctx.translate(size / 2, size / 2);
+    ctx.scale(k, k);
+    ctx.translate(-size / 2, -size / 2);
+    // platform
+    ctx.fillStyle = pal.shadow;
+    ctx.beginPath(); ctx.roundRect(22 * s, 79 * s, 56 * s, 10 * s, 5 * s); ctx.fill();
+    ctx.fillStyle = pal.platform.standard;
+    ctx.beginPath(); ctx.roundRect(22 * s, 76 * s, 56 * s, 10 * s, 5 * s); ctx.fill();
+    drawHopper(ctx, 50 * s, 52 * s, 24 * s, pal, { sq: 0.06 });
+    ctx.restore();
+    return c.toDataURL('image/png');
+  };
+  window.ready = true;
+</script>
