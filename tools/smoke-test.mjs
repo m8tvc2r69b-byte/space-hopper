@@ -116,19 +116,19 @@ async function dropOnBoost(type) {
     h.x = 200; h.vx = 0;
     h.y = p.y + p.boost.h + 18 + 4; h.prevY = h.y; h.vy = -100;
     for (let i = 0; i < 14; i++) g.update(1 / 120, 0);
-    return true;
+    return { vy: h.vy, flipT: h.flipT, flyKind: h.flyKind, inv: g.invulnerable };
   }, type);
 }
-await dropOnBoost('spring');
-check('spring gives big bounce', await G(() => window.__hopper.game.hopper.vy > 1000));
-await dropOnBoost('trampoline');
-check('trampoline bigger bounce + flip', await G(() => window.__hopper.game.hopper.vy > 1300 && window.__hopper.game.hopper.flipT >= 0));
-await dropOnBoost('propeller');
-check('propeller flight + invulnerable', await G(() => window.__hopper.game.hopper.flyKind === 'propeller' && window.__hopper.game.invulnerable));
+let r = await dropOnBoost('spring');
+check('spring gives big bounce', r.vy > 1000, JSON.stringify(r));
+r = await dropOnBoost('trampoline');
+check('trampoline bigger bounce + flip', r.vy > 1300 && r.flipT >= 0, JSON.stringify(r));
+r = await dropOnBoost('propeller');
+check('propeller flight + invulnerable', r.flyKind === 'propeller' && r.inv);
 await shot('04-propeller');
 await G(() => { window.__hopper.game.hopper.flyTimer = 0.01; }); await wait(200);
-await dropOnBoost('jetpack');
-check('jetpack flight', await G(() => window.__hopper.game.hopper.flyKind === 'jetpack' && window.__hopper.game.hopper.vy > 1000));
+r = await dropOnBoost('jetpack');
+check('jetpack flight', r.flyKind === 'jetpack' && r.vy > 1000, JSON.stringify(r));
 await wait(300);
 await shot('05-jetpack');
 await G(() => { window.__hopper.game.hopper.flyTimer = 0.01; }); await wait(700);
