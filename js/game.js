@@ -32,7 +32,7 @@ export class Game {
       sq: 0, sqv: 0, flipT: -1, dead: false, shootT: 0,
     };
     // on the menu the hopper bounces higher up the screen, above the settings card
-    this.camY = attract ? -viewH * 0.6 : -CONFIG.camera.startOffset;
+    this.camY = attract ? -viewH * 0.42 : -CONFIG.camera.startOffset;
     this.maxY = 0;
     this.score = 0;
     this.time = 0;

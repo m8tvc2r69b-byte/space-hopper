@@ -1,6 +1,6 @@
 // Offline cache. VERSION is rewritten by tools/stamp-version.mjs on every
 // deploy, so a redeploy installs a fresh cache and the page reloads itself.
-const VERSION = '13765818e2af';
+const VERSION = 'b787be32fe1c';
 const CACHE = 'space-hopper-' + VERSION;
 const FILES = [
   './',
